@@ -1,0 +1,102 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Air v3: PM2.5 przy domu",
+        "description": "Szacuje PM2.5 na zewnątrz przy Twoim domu na podstawie czujników powietrza w pobliskich paczkomatach InPost i Sensor.Community. Waga źródła zależy od odległości i od tego, na ile zabudowa wokół niego przypomina Twoją; jest też poprawka na las. W następnym kroku integracja znajdzie paczkomaty i policzy budynki oraz las wokół domu i paczkomatów z OpenStreetMap: od kilku sekund do kilku minut.",
+        "data": {
+          "latitude": "Szerokość geograficzna",
+          "longitude": "Długość geograficzna",
+          "radius_km": "Promień wyszukiwania",
+          "max_lockers": "Maksymalna liczba paczkomatów"
+        },
+        "data_description": {
+          "latitude": "Domyślnie lokalizacja domu z ustawień HA.",
+          "radius_km": "Używane są paczkomaty z czujnikami w tym promieniu. Pod Warszawą wystarcza 8 km, na wsi warto więcej.",
+          "max_lockers": "Brane są najbliższe."
+        }
+      },
+      "reconfigure": {
+        "title": "Skanuj ponownie",
+        "description": "Ponownie szuka paczkomatów (pojawiają się nowe) i przelicza budynki oraz las.",
+        "data": {
+          "latitude": "Szerokość geograficzna",
+          "longitude": "Długość geograficzna",
+          "radius_km": "Promień wyszukiwania",
+          "max_lockers": "Maksymalna liczba paczkomatów"
+        }
+      },
+      "lockers": {
+        "title": "Znalezione paczkomaty: {count}",
+        "description": "Budynków w promieniu 1 km od domu: {home_buildings}. Las 0,5–4 km od domu: {forest}.\n\nPaczkomaty w miejscach dużo gęściej zabudowanych niż Twoje automatycznie dostają małą wagę. Odznacz paczkomat tylko, jeśli wiesz, że jego czujnik jest zepsuty lub myli się.",
+        "data": {
+          "lockers": "Paczkomaty do użycia"
+        }
+      }
+    },
+    "progress": {
+      "scan": "Szukam paczkomatów z czujnikami powietrza i liczę budynki oraz las z OpenStreetMap. Serwis jest wspólny i bywa przeciążony, więc może to potrwać kilka minut."
+    },
+    "error": {
+      "bad_location": "Szerokość musi być od -90 do 90, a długość od -180 do 180.",
+      "no_lockers_selected": "Wybierz co najmniej jeden paczkomat."
+    },
+    "abort": {
+      "already_configured": "Ta lokalizacja jest już skonfigurowana.",
+      "scan_failed": "Skanowanie nie powiodło się: {error}. Prawdopodobnie OpenStreetMap jest przeciążony; spróbuj za kilka minut.",
+      "no_lockers": "W promieniu {radius} km nie ma paczkomatów InPost z czujnikami powietrza. Zwiększ promień.",
+      "reconfigure_successful": "Przeskanowano, integracja została przeładowana."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Ustawienia modelu",
+        "data": {
+          "forest_k": "Poprawka na las",
+          "use_wind": "Uwzględnianie wiatru (eksperymentalne)",
+          "wind_k": "Siła uwzględniania wiatru",
+          "use_sensor_community": "Używaj Sensor.Community",
+          "sc_weight": "Waga Sensor.Community",
+          "sc_radius_km": "Promień Sensor.Community",
+          "sc_exclude": "Pomijaj czujniki Sensor.Community"
+        },
+        "data_description": {
+          "forest_k": "Przy domu = tło × (1 − k × udział lasu). 0 wyłącza; przy 0,3 poziom zgadzał się z oficjalną stacją GIOŚ.",
+          "use_wind": "Źródła po nawietrznej ważą więcej. Jeszcze niepotwierdzone: w tygodniu słabego wiatru wynik się nie poprawił.",
+          "wind_k": "0,4 przy wietrze od 3 m/s.",
+          "sc_weight": "Względem paczkomatu w tej samej odległości. Amatorskie czujniki zawyżają w wilgotnym powietrzu.",
+          "sc_exclude": "Id czujników po przecinku — dla zawieszonych lub zawsze mocno odbiegających."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "pm25": { "name": "PM2.5" },
+      "pm10": { "name": "PM10" },
+      "pm25_level": {
+        "name": "Jakość powietrza",
+        "state": {
+          "very_good": "Bardzo dobra",
+          "good": "Dobra",
+          "moderate": "Umiarkowana",
+          "sufficient": "Dostateczna",
+          "bad": "Zła",
+          "very_bad": "Bardzo zła"
+        }
+      },
+      "wind_speed": { "name": "Prędkość wiatru" },
+      "wind_gusts": { "name": "Porywy wiatru" },
+      "wind_direction": { "name": "Kierunek wiatru" },
+      "boundary_layer_height": { "name": "Wysokość warstwy mieszania" },
+      "cams_pm25": { "name": "CAMS PM2.5" },
+      "cams_pm25_max_12h": { "name": "CAMS PM2.5 maks. w ciągu 12 h" },
+      "sc_pm25": { "name": "Sensor.Community PM2.5" },
+      "locker_pm25": { "name": "{code} PM2.5" }
+    },
+    "binary_sensor": {
+      "smog_incoming": { "name": "Nadciąga smog" }
+    }
+  }
+}

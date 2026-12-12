@@ -1,0 +1,13 @@
+{
+  "domain": "air_v3",
+  "name": "Air v3 (PM2.5 at home)",
+  "codeowners": ["@hellopl"],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/hellopl/ha-air-v3",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/hellopl/ha-air-v3/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

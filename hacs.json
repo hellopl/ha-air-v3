@@ -1,0 +1,5 @@
+{
+  "name": "Air v3 (PM2.5 at home)",
+  "render_readme": true,
+  "homeassistant": "2025.6.0"
+}

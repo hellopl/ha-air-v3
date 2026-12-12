@@ -1,0 +1,102 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Air v3: PM2.5 at home",
+        "description": "Estimates outdoor PM2.5 at your house from nearby InPost parcel-locker air sensors and Sensor.Community, weighted by distance and by how similar each site's neighbourhood is to yours, with a forest correction. The next step finds the lockers and measures buildings and forest around home and each locker from OpenStreetMap: it takes from a few seconds to a few minutes.",
+        "data": {
+          "latitude": "Latitude",
+          "longitude": "Longitude",
+          "radius_km": "Search radius",
+          "max_lockers": "Maximum number of lockers"
+        },
+        "data_description": {
+          "latitude": "Defaults to your Home location.",
+          "radius_km": "Lockers with air sensors within this distance are used. 8 km works around Warsaw; take more in the countryside.",
+          "max_lockers": "The nearest ones are taken."
+        }
+      },
+      "reconfigure": {
+        "title": "Scan again",
+        "description": "Searches for lockers again (new ones appear over time) and re-measures buildings and forest.",
+        "data": {
+          "latitude": "Latitude",
+          "longitude": "Longitude",
+          "radius_km": "Search radius",
+          "max_lockers": "Maximum number of lockers"
+        }
+      },
+      "lockers": {
+        "title": "Lockers found: {count}",
+        "description": "Buildings within 1 km of home: {home_buildings}. Forest 0.5–4 km around home: {forest}.\n\nLockers in places much denser than yours get a small weight automatically. Untick a locker only if you know it is broken or misleading.",
+        "data": {
+          "lockers": "Lockers to use"
+        }
+      }
+    },
+    "progress": {
+      "scan": "Finding parcel lockers with air sensors and measuring buildings and forest (OpenStreetMap). The OpenStreetMap service is shared and sometimes busy, so this can take a few minutes."
+    },
+    "error": {
+      "bad_location": "Latitude must be between -90 and 90 and longitude between -180 and 180.",
+      "no_lockers_selected": "Select at least one locker."
+    },
+    "abort": {
+      "already_configured": "This location is already set up.",
+      "scan_failed": "The scan failed: {error}. The OpenStreetMap service is probably busy; try again in a few minutes.",
+      "no_lockers": "No InPost parcel lockers with air sensors within {radius} km. Try a larger radius.",
+      "reconfigure_successful": "Scanned again, the integration is reloaded."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Model tuning",
+        "data": {
+          "forest_k": "Forest correction",
+          "use_wind": "Wind term (experimental)",
+          "wind_k": "Wind term strength",
+          "use_sensor_community": "Use Sensor.Community",
+          "sc_weight": "Sensor.Community weight",
+          "sc_radius_km": "Sensor.Community radius",
+          "sc_exclude": "Ignore Sensor.Community sensors"
+        },
+        "data_description": {
+          "forest_k": "Home = regional × (1 − k × forest share). 0 turns it off; 0.3 put the level next to the official GIOŚ station in validation.",
+          "use_wind": "Upwind sources weigh more. Not proven yet: it did not improve the result in a week of weak winds.",
+          "wind_k": "0.4 at a wind of 3 m/s or more.",
+          "sc_weight": "Relative to an InPost locker at the same distance. Hobby sensors over-read in humid air.",
+          "sc_exclude": "Sensor ids separated by commas, for sensors that are stuck or always far off."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "pm25": { "name": "PM2.5" },
+      "pm10": { "name": "PM10" },
+      "pm25_level": {
+        "name": "Air quality",
+        "state": {
+          "very_good": "Very good",
+          "good": "Good",
+          "moderate": "Moderate",
+          "sufficient": "Sufficient",
+          "bad": "Bad",
+          "very_bad": "Very bad"
+        }
+      },
+      "wind_speed": { "name": "Wind speed" },
+      "wind_gusts": { "name": "Wind gusts" },
+      "wind_direction": { "name": "Wind direction" },
+      "boundary_layer_height": { "name": "Boundary layer height" },
+      "cams_pm25": { "name": "CAMS PM2.5" },
+      "cams_pm25_max_12h": { "name": "CAMS PM2.5 max next 12 h" },
+      "sc_pm25": { "name": "Sensor.Community PM2.5" },
+      "locker_pm25": { "name": "{code} PM2.5" }
+    },
+    "binary_sensor": {
+      "smog_incoming": { "name": "Smog incoming" }
+    }
+  }
+}
