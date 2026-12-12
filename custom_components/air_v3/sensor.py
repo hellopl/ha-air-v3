@@ -229,8 +229,8 @@ class LockerSensor(AirV3Entity, SensorEntity):
 
     @property
     def native_value(self) -> float | None:
-        """PM2.5."""
-        return self._reading.pm25 if self._reading else None
+        """PM2.5, rounded: the API gives 15 decimals, which only bloats the database."""
+        return round(self._reading.pm25, 1) if self._reading and self._reading.pm25 is not None else None
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
@@ -243,10 +243,14 @@ class LockerSensor(AirV3Entity, SensorEntity):
             "direction": direction_name(lk["bearing"]),
             "buildings_1km": lk["buildings"],
             "description": lk.get("description"),
-            "pm10": r.pm10 if r else None,
-            "pm1": r.pm1 if r else None,
-            "temperature": r.temperature if r else None,
-            "humidity": r.humidity if r else None,
-            "pressure": r.pressure if r else None,
+            "pm10": _r1(r.pm10) if r else None,
+            "pm1": _r1(r.pm1) if r else None,
+            "temperature": _r1(r.temperature) if r else None,
+            "humidity": _r1(r.humidity) if r else None,
+            "pressure": _r1(r.pressure) if r else None,
             "measured_until": r.till.isoformat() if r and r.till else None,
         }
+
+
+def _r1(v: float | None) -> float | None:
+    return round(v, 1) if v is not None else None
