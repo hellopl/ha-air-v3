@@ -10,9 +10,6 @@ lockers and measures buildings and forest itself (OpenStreetMap). No API keys, n
 > 🇵🇱 Szacunek PM2.5 przy domu z czujników w paczkomatach InPost i Sensor.Community, z wagą zależną od
 > odległości i podobieństwa zabudowy oraz poprawką na las. Integracja sama znajduje paczkomaty.
 
-**Status: experiment.** The model has run in one house since December 2026; the integration is new and has
-a handful of testers. Expect changes. Problems and ideas: [issues](https://github.com/hellopl/ha-air-v3/issues).
-
 **Why:** the nearest official GIOŚ station is often 10+ km away, in a city. Parcel lockers are closer,
 but they read high (≈1.5× GIOŚ in winter), and those in dense town centres catch chimney smoke your
 suburban street does not. A plain average of the nearest lockers over-reports; this model corrects most of it.
@@ -100,4 +97,7 @@ pip install -r requirements_test.txt
 pytest -q && ruff check custom_components tests
 ```
 
-MIT licence.
+## About
+
+A small home experiment, tried by a few neighbours; things may change between versions.
+Problems and ideas are welcome in [issues](https://github.com/hellopl/ha-air-v3/issues). MIT licence.
