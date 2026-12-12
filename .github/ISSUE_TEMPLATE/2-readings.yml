@@ -1,0 +1,40 @@
+name: The readings look wrong
+description: The estimate is far from what you see or smell, a locker is stuck, an alert came or did not come
+labels: [readings]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        These reports help to calibrate the model most. English, Polish or Russian are fine.
+        **Do not post your address or exact coordinates**: the town or district is enough.
+  - type: textarea
+    id: what
+    attributes:
+      label: What looks wrong
+      description: Which entity, its value, and why you think it is wrong.
+      placeholder: "sensor.air_v3_pm2_5 showed 15 at 20:00, but there was clearly smoke outside and my own sensor read 80."
+    validations:
+      required: true
+  - type: input
+    id: when
+    attributes:
+      label: When
+      placeholder: "2026-12-14 around 20:00"
+    validations:
+      required: true
+  - type: textarea
+    id: reference
+    attributes:
+      label: What you compare with
+      description: Your own outdoor or indoor sensor, the nearest GIOŚ station, Airly, a locker you trust...
+  - type: input
+    id: area
+    attributes:
+      label: Area
+      description: Town or district, and what is around you (village, suburb, town centre, forest nearby).
+  - type: textarea
+    id: attributes
+    attributes:
+      label: Attributes of sensor.air_v3_pm2_5
+      description: Developer tools → States → sensor.air_v3_pm2_5, copy the attributes (regional, dropped, sources_used...).
+      render: yaml

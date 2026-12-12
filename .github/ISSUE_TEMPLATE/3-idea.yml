@@ -1,0 +1,11 @@
+name: Idea
+description: A new source, sensor, alert, card or a better default
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Idea
+      description: What and why. English, Polish or Russian are fine.
+    validations:
+      required: true

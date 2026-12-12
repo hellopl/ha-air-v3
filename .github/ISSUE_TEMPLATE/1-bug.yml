@@ -1,0 +1,55 @@
+name: Something does not work
+description: Setup fails, an error in the log, a sensor unavailable
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing! English, Polish or Russian are all fine.
+        **Do not post your address or exact coordinates.** The diagnostics file below hides them.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what you got.
+    validations:
+      required: true
+  - type: input
+    id: ha_version
+    attributes:
+      label: Home Assistant version
+      description: Settings → About.
+      placeholder: "2026.12.2"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Air v3 version
+      description: Marketplace / HACS → Air v3, or the version in manifest.json.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options:
+        - Setup (finding lockers, scan)
+        - Sensors after setup
+        - Options or Reconfigure
+        - Installing or updating
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log
+      description: Settings → System → Logs, lines with `air_v3`. Pasted as text.
+      render: text
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: Settings → Devices & services → Air v3 → ⋮ → Download diagnostics. Drag the file here (location is removed from it).
