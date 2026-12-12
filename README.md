@@ -10,7 +10,8 @@ lockers and measures buildings and forest itself (OpenStreetMap). No API keys, n
 > 🇵🇱 Szacunek PM2.5 przy domu z czujników w paczkomatach InPost i Sensor.Community, z wagą zależną od
 > odległości i podobieństwa zabudowy oraz poprawką na las. Integracja sama znajduje paczkomaty.
 
-**Status: early, private.** The model has run in one house since December 2026; the integration is new.
+**Status: experiment.** The model has run in one house since December 2026; the integration is new and has
+a handful of testers. Expect changes. Problems and ideas: [issues](https://github.com/hellopl/ha-air-v3/issues).
 
 **Why:** the nearest official GIOŚ station is often 10+ km away, in a city. Parcel lockers are closer,
 but they read high (≈1.5× GIOŚ in winter), and those in dense town centres catch chimney smoke your
@@ -18,8 +19,12 @@ suburban street does not. A plain average of the nearest lockers over-reports; t
 
 ## Install
 
-1. HACS → ⋮ → Custom repositories → `https://github.com/hellopl/ha-air-v3`, type *Integration* → install,
-   restart Home Assistant. (Or copy `custom_components/air_v3` into your config folder.)
+1. Add this repository as a custom repository, type *Integration*: `https://github.com/hellopl/ha-air-v3`
+   - Home Assistant 2026.12+: **Marketplace** in the sidebar → ⋮ → *Custom repositories*;
+   - older versions with HACS: **HACS** → ⋮ → *Custom repositories*.
+
+   Open **Air v3** in the list → *Download*, then restart Home Assistant. New versions then appear as updates.
+   (Or copy `custom_components/air_v3` into your config folder by hand.)
 2. Settings → Devices & services → Add integration → **Air v3**.
 3. Confirm the location (your Home by default) and the search radius. The scan takes from seconds to a few
    minutes: the OpenStreetMap Overpass service is free and sometimes busy.
