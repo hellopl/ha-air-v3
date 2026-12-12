@@ -99,5 +99,5 @@ pytest -q && ruff check custom_components tests
 
 ## About
 
-A small home experiment, tried by a few neighbours; things may change between versions.
+A small home experiment; things may change between versions.
 Problems and ideas are welcome in [issues](https://github.com/hellopl/ha-air-v3/issues). MIT licence.
