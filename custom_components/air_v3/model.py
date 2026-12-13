@@ -159,6 +159,13 @@ def estimate(
     return res
 
 
+MODE_FRONT = "front"
+MODE_BUILDUP = "buildup"
+# A plume carried by the wind needs at least this wind and mixing layer; below it smoke piles up everywhere.
+FRONT_MIN_WIND = 2.0
+FRONT_MIN_BLH = 150.0
+
+
 @dataclass
 class Incoming:
     """'Smog is coming' check."""
@@ -170,12 +177,30 @@ class Incoming:
     station2: str | None = None
     pm25_2: int | None = None
     wind: str = "-"
+    mode: str | None = None
+    bearing: float | None = None
+    wind_speed: float | None = None
+    boundary_layer_height: float | None = None
+
+
+def eta_range(eta_min: float | None) -> tuple[int, int] | None:
+    """ETA as a range of 0.75–1.5 × the estimate in 15-minute steps.
+
+    The wind is a model value for the area, not a measurement at the house, so one number would be
+    false precision.
+    """
+    if eta_min is None:
+        return None
+    lo = max(15, round(eta_min * 0.75 / 15) * 15)
+    hi = max(lo + 15, round(eta_min * 1.5 / 15) * 15)
+    return lo, hi
 
 
 def incoming(
     lockers: Sequence[Point],
     regional: float | None,
     wind: Wind | None,
+    blh: float | None = None,
     min_wind: float = 1.0,
     ratio: float = 1.5,
     threshold: float = 50.0,
@@ -184,10 +209,20 @@ def incoming(
     background and the worst of them is above the threshold. ETA = distance / wind speed.
 
     One locker alone gave false alarms in validation, hence two.
+
+    mode: 'front' = a plume carried by the wind (wind ≥ 2 m/s and mixing layer ≥ 150 m or unknown);
+    'buildup' = weak wind or a low mixing layer: smoke piles up everywhere at once and the ETA means
+    little (13 Dec 2026: wind 1.2 m/s, mixing layer 100 m, all eight lockers rose together).
     """
-    res = Incoming(wind=wind.describe() if wind else "-")
+    res = Incoming(
+        wind=wind.describe() if wind else "-",
+        wind_speed=wind.speed if wind else None,
+        boundary_layer_height=blh,
+    )
     if wind is None or not wind.known or wind.speed <= min_wind or regional is None:
         return res
+    low = blh is not None and blh < FRONT_MIN_BLH
+    res.mode = MODE_BUILDUP if wind.speed < FRONT_MIN_WIND or low else MODE_FRONT
     hits = [
         p
         for p in lockers
@@ -200,6 +235,7 @@ def incoming(
     if hits:
         best = hits[0]
         res.station = best.name
+        res.bearing = best.bearing
         res.pm25 = round(best.value)
         res.eta_min = round(best.distance_km * 1000 / wind.speed / 60)
     if len(hits) >= 2:

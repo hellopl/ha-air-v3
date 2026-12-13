@@ -46,7 +46,10 @@ async def test_setup_and_entities(hass: HomeAssistant, mock_sources) -> None:
     assert float(hass.states.get("sensor.air_v3_wind_speed").state) > 0
     assert hass.states.get("sensor.air_v3_cams_pm2_5_max_12h").state == "18.0"
     assert hass.states.get("sensor.air_v3_locker_aaa01m_pm2_5").state == "30.0"
-    assert hass.states.get("binary_sensor.air_v3_smog_incoming").state == "off"
+    incoming = hass.states.get("binary_sensor.air_v3_smog_incoming")
+    assert incoming.state == "off"
+    assert abs(incoming.attributes["pm2_5_home"] - float(pm.state)) < 0.11
+    assert "mode" in incoming.attributes and "eta_to_min" in incoming.attributes
     assert hass.states.get("sensor.air_v3_pm10") is not None
 
     assert await hass.config_entries.async_unload(entry.entry_id)

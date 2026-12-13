@@ -163,7 +163,12 @@ class AirV3Coordinator(DataUpdateCoordinator[AirData]):
             sc_points=sc,
             pm25=pm25,
             pm10=pm10,
-            incoming=incoming([p for p in pm25_points if p.kind == KIND_INPOST], pm25.regional, wind),
+            incoming=incoming(
+                [p for p in pm25_points if p.kind == KIND_INPOST],
+                pm25.regional,
+                wind,
+                weather.get("boundary_layer_height"),
+            ),
             errors=errors,
         )
 

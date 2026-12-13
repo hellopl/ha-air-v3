@@ -1,0 +1,215 @@
+blueprint:
+  name: "Air v3: smog incoming"
+  description: >-
+    Phone notification when Air v3 sees dirty air coming, in English, Polish or Russian.
+
+
+    Two kinds of message, from the sensor's `mode` attribute:
+
+    - **front** (wind ≥ 2 m/s, mixing layer ≥ 150 m): "Smog coming from the south … expected in about
+    30–60 min. Close the windows."
+
+    - **buildup** (weak wind or a low mixing layer): "Air getting worse around here … within 1–3 h. Air the
+    house now if needed, then close the windows." Smoke then piles up everywhere at once, so no
+    arrival time is given.
+
+
+    Optionally, after 1–3 hours it tells you if the air at home did not get worse after all
+    (less than +30 % and +8 µg/m³). One alert per episode: the automation waits for that check.
+  domain: automation
+  source_url: https://github.com/hellopl/ha-air-v3/blob/main/blueprints/automation/air_v3/smog_incoming.yaml
+  homeassistant:
+    min_version: "2025.6.0"
+  input:
+    incoming:
+      name: Smog incoming sensor
+      default: binary_sensor.air_v3_smog_incoming
+      selector:
+        entity:
+          filter:
+            - integration: air_v3
+              domain: binary_sensor
+    home_pm:
+      name: PM2.5 at home
+      default: sensor.air_v3_pm2_5
+      selector:
+        entity:
+          filter:
+            - integration: air_v3
+              domain: sensor
+              device_class: pm25
+    notify_device:
+      name: Phone
+      description: A phone with the Home Assistant app.
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+    language:
+      name: Language
+      default: en
+      selector:
+        select:
+          options:
+            - label: English
+              value: en
+            - label: Polski
+              value: pl
+            - label: Русский
+              value: ru
+    report_missed:
+      name: Tell me when it did not reach us
+      default: true
+      selector:
+        boolean:
+    quiet_from:
+      name: Quiet from
+      description: No notifications from this time…
+      default: "23:00:00"
+      selector:
+        time:
+    quiet_to:
+      name: Quiet until
+      description: …until this time.
+      default: "07:00:00"
+      selector:
+        time:
+    extra_actions:
+      name: Extra actions (optional)
+      description: >-
+        Run after the notification. The variables `title`, `message` and `mode` (front / buildup) are
+        available, e.g. to also speak the message on a speaker.
+      default: []
+      selector:
+        action:
+
+mode: single
+max_exceeded: silent
+
+triggers:
+  - trigger: state
+    entity_id: !input incoming
+    from: "off"
+    to: "on"
+
+conditions:
+  - condition: time
+    after: !input quiet_to
+    before: !input quiet_from
+
+variables:
+  incoming_entity: !input incoming
+  home_entity: !input home_pm
+  language: !input language
+  report_missed: !input report_missed
+  lang: "{{ language if language in ['en', 'pl', 'ru'] else 'en' }}"
+  mode: "{{ state_attr(incoming_entity, 'mode') or 'front' }}"
+  start_pm: "{{ states(home_entity) | float(0) | round(0) | int }}"
+  # Texts below are kept non-numeric on purpose ("2,4 m/s", not "2,4"): HA would parse a bare "2,4" as a tuple.
+  from_txt: >-
+    {% set b = state_attr(incoming_entity, 'bearing') %}
+    {% if b is number %}{% set i = ((b + 22.5) // 45) | int % 8 %}{{ {
+      'en': ['from the north', 'from the north-east', 'from the east', 'from the south-east',
+             'from the south', 'from the south-west', 'from the west', 'from the north-west'],
+      'pl': ['z północy', 'z północnego wschodu', 'ze wschodu', 'z południowego wschodu',
+             'z południa', 'z południowego zachodu', 'z zachodu', 'z północnego zachodu'],
+      'ru': ['с севера', 'с северо-востока', 'с востока', 'с юго-востока',
+             'с юга', 'с юго-запада', 'с запада', 'с северо-запада'],
+    }[lang][i] }}{% endif %}
+  wind_txt: >-
+    {% set u = state_attr(incoming_entity, 'wind_speed') %}
+    {% if u is number %}{% set s = '%.1f' | format(u) %}{{ s if lang == 'en' else s.replace('.', ',') }}{% else %}?{% endif %}
+    {{- ' м/с' if lang == 'ru' else ' m/s' }}
+  where_txt: >-
+    {% set s2 = state_attr(incoming_entity, 'station_2') %}
+    {{ state_attr(incoming_entity, 'station') }}: {{ state_attr(incoming_entity, 'pm2_5') }}
+    {{- '; ' ~ s2 ~ ': ' ~ state_attr(incoming_entity, 'pm2_5_2') if s2 }}
+  arrive_txt: >-
+    {% set lo = state_attr(incoming_entity, 'eta_from_min') %}
+    {% set hi = state_attr(incoming_entity, 'eta_to_min') %}
+    {% set eta = state_attr(incoming_entity, 'eta_min') %}
+    {% if eta is number and eta <= 10 %}
+      {{ {'en': 'expected any minute', 'pl': 'dotrze lada chwila', 'ru': 'дойдёт вот-вот'}[lang] }}
+    {% elif lo is number and hi is number %}
+      {% if hi <= 90 %}
+        {% set rng = lo ~ '–' ~ hi ~ ' ' ~ {'en': 'min', 'pl': 'min', 'ru': 'мин'}[lang] %}
+      {% else %}
+        {% set ns = namespace(v=[]) %}
+        {% for h in [[(lo / 30) | round(0) / 2, 0.5] | max, [(hi / 30) | round(0) / 2, 1] | max] %}
+          {% set s = (h | int | string) if h == h | int else (h | string) %}
+          {% set ns.v = ns.v + [s if lang == 'en' else s.replace('.', ',')] %}
+        {% endfor %}
+        {% set rng = ns.v | join('–') ~ ' ' ~ {'en': 'h', 'pl': 'godz.', 'ru': 'ч'}[lang] %}
+      {% endif %}
+      {{ {'en': 'expected in about ', 'pl': 'dotrze za ok. ', 'ru': 'дойдёт примерно через '}[lang] ~ rng }}
+    {% endif %}
+  reason_txt: >-
+    {% set u = state_attr(incoming_entity, 'wind_speed') %}
+    {% set blh = state_attr(incoming_entity, 'boundary_layer_height') %}
+    {% set weak = u is not number or u < 2 %}
+    {% set low = blh is number and blh < 150 %}
+    {% if weak and low %}{{ {'en': 'Light wind, smoke stays near the ground', 'pl': 'Słaby wiatr, dym zalega przy ziemi',
+                             'ru': 'Слабый ветер, дым держится у земли'}[lang] }}
+    {% elif weak %}{{ {'en': 'Light wind', 'pl': 'Słaby wiatr', 'ru': 'Слабый ветер'}[lang] ~ ' (' ~ wind_txt ~ ')' }}
+    {% else %}{{ {'en': 'Smoke stays near the ground', 'pl': 'Dym zalega przy ziemi', 'ru': 'Дым держится у земли'}[lang] }}
+    {% endif %}
+  title: >-
+    {% if mode == 'buildup' %}
+      {{ {'en': '🌫️ Air getting worse around here', 'pl': '🌫️ Powietrze w okolicy się pogarsza',
+          'ru': '🌫️ Воздух портится по округе'}[lang] }}
+    {% else %}
+      {{ {'en': '🌫️ Smog coming', 'pl': '🌫️ Smog nadciąga', 'ru': '🌫️ Смог идёт'}[lang] ~ ' ' ~ from_txt }}
+    {% endif %}
+  message: >-
+    {% if mode == 'buildup' %}
+      {{ {
+        'en': reason_txt ~ ': PM2.5 is rising at the parcel lockers (' ~ where_txt ~ '), here ≈' ~ start_pm
+              ~ ' µg/m³ so far. Expect worse air within 1–3 h. Air the house now if needed, then close the windows.',
+        'pl': reason_txt ~ ': PM2.5 rośnie na paczkomatach (' ~ where_txt ~ '), u nas na razie ≈' ~ start_pm
+              ~ ' µg/m³. W ciągu 1–3 godz. będzie gorzej. Jeśli trzeba wywietrzyć — teraz, potem zamknij okna.',
+        'ru': reason_txt ~ ': PM2.5 растёт на почтоматах (' ~ where_txt ~ '), у нас пока ≈' ~ start_pm
+              ~ ' µg/m³. В ближайшие 1–3 ч станет хуже. Если нужно проветрить — сейчас, потом закройте окна.',
+      }[lang] }}
+    {% else %}
+      {% set tail = (', ' ~ arrive_txt if arrive_txt else '') %}
+      {{ ({
+        'en': where_txt ~ ', here ≈' ~ start_pm ~ ' µg/m³. Wind ' ~ wind_txt ~ tail ~ '. Close the windows.',
+        'pl': where_txt ~ ', u nas ≈' ~ start_pm ~ ' µg/m³. Wiatr ' ~ wind_txt ~ tail ~ '. Zamknij okna.',
+        'ru': where_txt ~ ', у нас ≈' ~ start_pm ~ ' µg/m³. Ветер ' ~ wind_txt ~ tail ~ '. Закройте окна.',
+      }[lang]) | replace('..', '.') }}
+    {% endif %}
+  # front: 2 × ETA, 60–180 min; buildup: 180 min
+  check_after_min: >-
+    {% set eta = state_attr(incoming_entity, 'eta_min') %}
+    {{ 180 if mode == 'buildup' or eta is not number else [[2 * eta, 60] | max, 180] | min }}
+
+actions:
+  - domain: mobile_app
+    type: notify
+    device_id: !input notify_device
+    title: "{{ title }}"
+    message: "{{ message }}"
+  - choose: []
+    default: !input extra_actions
+  - condition: template
+    value_template: "{{ report_missed }}"
+  - delay:
+      minutes: "{{ check_after_min | int }}"
+  - variables:
+      now_pm: "{{ states(home_entity) | float(0) | round(0) | int }}"
+  - condition: template
+    value_template: "{{ start_pm > 0 and (now_pm < start_pm * 1.3 or now_pm < start_pm + 8) }}"
+  - condition: time
+    after: !input quiet_to
+    before: !input quiet_from
+  - domain: mobile_app
+    type: notify
+    device_id: !input notify_device
+    title: >-
+      {{ {'en': "🌤️ It didn't reach us", 'pl': '🌤️ Nie dotarło', 'ru': '🌤️ Не дошло'}[lang] }}
+    message: >-
+      {{ {
+        'en': 'Here ≈' ~ now_pm ~ ' µg/m³, about as before (' ~ start_pm ~ '). Alert cleared.',
+        'pl': 'U nas ≈' ~ now_pm ~ ' µg/m³, prawie jak wcześniej (' ~ start_pm ~ '). Alarm odwołany.',
+        'ru': 'У нас ≈' ~ now_pm ~ ' µg/m³, почти как было (' ~ start_pm ~ '). Тревога снята.',
+      }[lang] }}

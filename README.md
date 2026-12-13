@@ -39,7 +39,7 @@ Entity ids are fixed English names; display names follow your language (English,
 | `sensor.air_v3_pm2_5` | PM2.5 estimate at home, µg/m³. Attributes: `regional` (before forest), `forest_factor`, `sources_used`/`sources_total`, `dropped` outliers, `level`, `wind` |
 | `sensor.air_v3_pm10` | Same model for PM10 |
 | `sensor.air_v3_pm2_5_level` | Polish GIOŚ index for PM2.5: very good … very bad |
-| `binary_sensor.air_v3_smog_incoming` | Smog is coming: ≥ 2 lockers within ±45° upwind read ≥ 1.5× the background and the worst is > 50. Attributes `station`, `pm2_5`, `eta_min`. Stays on 30 min |
+| `binary_sensor.air_v3_smog_incoming` | Smog is coming: ≥ 2 lockers within ±45° upwind read ≥ 1.5× the background and the worst is > 50. Attributes `mode` (see below), `station`, `bearing`, `pm2_5`, `eta_min`, `eta_from_min`/`eta_to_min`, `pm2_5_home`, `wind_speed`, `boundary_layer_height`. Stays on 30 min |
 | `sensor.air_v3_wind_speed`, `_wind_direction`, `_wind_gusts` (disabled by default) | Open-Meteo wind at home |
 | `sensor.air_v3_boundary_layer_height` | Mixing layer height; below ~300 m = inversion, smoke stays low |
 | `sensor.air_v3_cams_pm2_5`, `_cams_pm2_5_max_12h` | CAMS Europe model (~10 km grid) now and its 12-hour maximum; `forecast_12h` attribute |
@@ -48,6 +48,25 @@ Entity ids are fixed English names; display names follow your language (English,
 
 Lockers are polled every 5 minutes (each reading is a ~75-minute average), the other sources every 10.
 A failing source keeps its last value for 45 minutes; a locker whose reading is older than 3 hours is ignored.
+
+## Smog notification (blueprint)
+
+[![Import the blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fhellopl%2Fha-air-v3%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fair_v3%2Fsmog_incoming.yaml)
+
+`blueprints/automation/air_v3/smog_incoming.yaml` sends a phone notification in **English, Polish or Russian**.
+The `mode` attribute of the smog sensor picks the wording:
+
+- **front**: wind ≥ 2 m/s and mixing layer ≥ 150 m, a plume carried by the wind:
+  *"🌫️ Smog coming from the south. MAR13M: 51; MAR12M: 34, here ≈18 µg/m³. Wind 2.4 m/s, expected in about
+  30–60 min. Close the windows."* The arrival time is a range (0.75–1.5 × distance / wind): the wind is a model
+  value for the area, not a measurement at your house.
+- **buildup**: weak wind or a low mixing layer (an evening inversion). Smoke piles up everywhere at once,
+  so there is no arrival time: *"🌫️ Air getting worse around here. Light wind, smoke stays near the ground:
+  PM2.5 is rising at the parcel lockers (…), here ≈18 µg/m³ so far. Expect worse air within 1–3 h. Air the house
+  now if needed, then close the windows."*
+
+Optionally, 1–3 hours later it says *"It didn't reach us"* when PM2.5 at home did not rise by 30 % and 8 µg/m³.
+Quiet hours (23:00–07:00 by default) and extra actions (e.g. a speaker) are inputs.
 
 ## The model
 

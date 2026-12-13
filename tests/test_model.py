@@ -18,6 +18,7 @@ from custom_components.air_v3.model import (
     Point,
     Wind,
     estimate,
+    eta_range,
     gios_level,
     incoming,
 )
@@ -101,6 +102,26 @@ def test_incoming_needs_two_upwind_lockers():
     assert not incoming([locker("W1", 3, 265, 48), locker("W2", 5, 290, 46)], 30, wind).on
     # calm wind → never
     assert not incoming(two, 30, Wind(0.8, 270)).on
+
+
+def test_incoming_mode():
+    two = [locker("W1", 3, 265, 80), locker("W2", 5, 290, 50)]
+    front = incoming(two, 30, Wind(3.0, 270), blh=400)
+    assert front.on and front.mode == "front" and front.bearing == 265
+    assert front.wind_speed == 3.0 and front.boundary_layer_height == 400
+    # unknown mixing layer does not block a front
+    assert incoming(two, 30, Wind(3.0, 270)).mode == "front"
+    # weak wind or a low mixing layer → smoke piles up everywhere
+    assert incoming(two, 30, Wind(1.2, 270), blh=400).mode == "buildup"
+    assert incoming(two, 30, Wind(3.0, 270), blh=100).mode == "buildup"
+    assert incoming(two, 30, Wind(1.2, 270), blh=100).on
+
+
+def test_eta_range():
+    assert eta_range(None) is None
+    assert eta_range(37) == (30, 60)
+    assert eta_range(73) == (60, 105)
+    assert eta_range(5) == (15, 30)
 
 
 def test_gios_level():
