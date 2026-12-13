@@ -13,7 +13,6 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.const import (
-    CONCENTRATION_MICROGRAMS_PER_CUBIC_METER,
     DEGREE,
     EntityCategory,
     UnitOfLength,
@@ -27,7 +26,9 @@ from .entity import AirV3Entity
 from .geo import direction_name
 from .model import GIOS_LEVELS, GIOS_PM10_BOUNDS, Estimate, gios_level
 
-PM = CONCENTRATION_MICROGRAMS_PER_CUBIC_METER
+# Same value as UnitOfDensity.MICROGRAMS_PER_CUBIC_METER. A literal keeps HA 2025.6 working and avoids
+# CONCENTRATION_MICROGRAMS_PER_CUBIC_METER, which is deprecated and removed in HA 2027.8.
+PM = "µg/m³"
 # Added to Home Assistant in 2025; fall back on older versions.
 WIND_DIRECTION = getattr(SensorDeviceClass, "WIND_DIRECTION", None)
 MEASUREMENT_ANGLE = getattr(SensorStateClass, "MEASUREMENT_ANGLE", None)
