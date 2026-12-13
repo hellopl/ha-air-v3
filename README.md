@@ -14,6 +14,29 @@ lockers and measures buildings and forest itself (OpenStreetMap). No API keys, n
 but they read high (≈1.5× GIOŚ in winter), and those in dense town centres catch chimney smoke your
 suburban street does not. A plain average of the nearest lockers over-reports; this model corrects most of it.
 
+## What it is for
+
+Air v3 was not built as a number to look at. It was built for a real house with heat-recovery ventilation
+(MVHR) and an indoor CO₂ / PM2.5 monitor, to answer everyday questions:
+
+- **Airing:** is it a good moment to open the windows? Outside clean, CO₂ inside high → yes. Smog outside or
+  on its way → better not, or air *now*, before it comes.
+- **Ventilation and heat recovery:** turn the unit down (or to recirculation, if it has one) while smog
+  is outside, and back up when the air clears, so the house filter does not have to work against the town's
+  chimneys all evening.
+- **Health:** a walk with the kids, a run, an open bedroom window at night, asthma or allergies. The Polish
+  GIOŚ index (very good … very bad) and the CAMS 12-hour forecast tell you when to go out.
+- **Checking the house:** with an indoor PM2.5 sensor you see how much dust the house keeps out. In our house
+  indoor PM2.5 is about 0.3–0.4 × the outdoor value. A rising ratio means a filter, a leak or a source inside
+  (cooking, candles).
+
+> 🇷🇺 Зачем: проветривание (когда открыть окна), рекуператор/вентиляция (убавить при смоге, вернуть, когда
+> чисто), здоровье (прогулки, сон с открытым окном), проверка дома (насколько фильтр держит пыль).
+> 🇵🇱 Po co: wietrzenie (kiedy otworzyć okna), rekuperacja/wentylacja (ciszej przy smogu, normalnie gdy czysto),
+> zdrowie (spacery, sen przy otwartym oknie), kontrola domu (ile pyłu zatrzymuje filtr).
+
+Ready-made: the [smog notification blueprint](#smog-notification-blueprint) and the [recipes](#recipes) below.
+
 ## Install
 
 1. Add this repository as a custom repository, type *Integration*: `https://github.com/hellopl/ha-air-v3`
@@ -67,6 +90,86 @@ The `mode` attribute of the smog sensor picks the wording:
 
 Optionally, 1–3 hours later it says *"It didn't reach us"* when PM2.5 at home did not rise by 30 % and 8 µg/m³.
 Quiet hours (23:00–07:00 by default) and extra actions (e.g. a speaker) are inputs.
+
+## Recipes
+
+Entity ids marked "your …" in a comment are examples: put in your own CO₂ / PM2.5 monitor and ventilation unit.
+
+**Good time to air the house**: outside clean, CO₂ inside high, no smog on its way.
+
+```yaml
+template:
+  - binary_sensor:
+      - name: "Good time to air the house"
+        state: >-
+          {% set outside = states('sensor.air_v3_pm2_5') | float(999) %}
+          {% set co2 = states('sensor.living_room_co2') | float(0) %}  {# your CO₂ sensor #}
+          {{ outside <= 25 and co2 >= 1000 and is_state('binary_sensor.air_v3_smog_incoming', 'off') }}
+```
+
+**Ventilation down while smog is outside, back when it clears.** Our own house keeps this manual,
+because smog can last for days; if you automate it, keep a CO₂ limit.
+
+```yaml
+automation:
+  - alias: "Ventilation: low while smog is outside"
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.air_v3_pm2_5
+        above: 55
+        for: "00:30:00"
+    conditions:
+      - condition: numeric_state
+        entity_id: sensor.living_room_co2  # your CO₂ sensor
+        below: 1200
+    actions:
+      - action: fan.set_percentage
+        target:
+          entity_id: fan.ventilation  # your MVHR unit
+        data:
+          percentage: 25
+  - alias: "Ventilation: normal when the air is clean"
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.air_v3_pm2_5
+        below: 25
+        for: "01:00:00"
+    actions:
+      - action: fan.set_percentage
+        target:
+          entity_id: fan.ventilation
+        data:
+          percentage: 50
+```
+
+**How much dust the house keeps out** (needs an indoor PM2.5 sensor).
+
+```yaml
+template:
+  - sensor:
+      - name: "Indoor to outdoor PM2.5"
+        unit_of_measurement: "%"
+        state: >-
+          {% set i = states('sensor.indoor_pm2_5') | float(none) %}  {# your indoor sensor #}
+          {% set o = states('sensor.air_v3_pm2_5') | float(none) %}
+          {{ (100 * i / o) | round(0) if i is not none and o is not none and o > 5 else none }}
+```
+
+**When to go out**: a dashboard card with the level now and the CAMS forecast. CAMS works on a ~10 km grid
+and often reads high in an inversion: trust its trend more than its numbers.
+
+```yaml
+type: markdown
+content: >-
+  {% set f = state_attr('sensor.air_v3_cams_pm2_5', 'forecast_12h') or [] %}
+  {% set v = f | map(attribute='pm2_5') | list %}
+  Now **{{ states('sensor.air_v3_pm2_5') }} µg/m³**, {{ states('sensor.air_v3_pm2_5_level') | replace('_', ' ') }}.
+  {% if v and v | max > 55 and v | max > 1.5 * v[0] %}
+  The CAMS model expects worse air in about {{ v.index(v | max) }} h: go out earlier.
+  {% elif v and v[0] > 55 and v | min < 0.5 * v[0] %}
+  The CAMS model expects cleaner air in about {{ v.index(v | min) }} h.
+  {% endif %}
+```
 
 ## The model
 
