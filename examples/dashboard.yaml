@@ -1,0 +1,105 @@
+# Example dashboard for Air v3: outdoor air, indoor air, ventilation, airing advice.
+# Built-in cards only. Screenshots: docs/screenshots/.
+#
+# Replace these example entity ids with your own:
+#   sensor.indoor_pm2_5        your indoor PM2.5 sensor (e.g. IKEA ALPSTUGA / VINDSTYRKA)
+#   sensor.indoor_co2          your indoor CO₂ sensor
+#   sensor.ventilation_speed   your ventilation / heat-recovery unit speed (or a fan entity)
+#   sensor.gios_station_pm2_5  optional: nearest official station from the GIOŚ integration
+#
+# Use: Settings → Dashboards → Add dashboard → open it → ⋮ → Edit → ⋮ → Raw configuration editor → paste.
+title: Air
+views:
+  - title: Air
+    path: air
+    icon: mdi:air-filter
+    cards:
+      - type: markdown
+        content: >-
+          ## Air at home
+
+          Outdoor PM2.5 from **Air v3**, indoor air from a CO₂ / PM2.5 monitor, and the heat-recovery ventilation.
+
+      - type: grid
+        columns: 2
+        square: false
+        cards:
+          - type: tile
+            entity: sensor.air_v3_pm2_5
+            name: Outdoor PM2.5 (Air v3)
+            icon: mdi:weather-hazy
+          - type: tile
+            entity: sensor.indoor_pm2_5
+            name: Indoor PM2.5
+            icon: mdi:home-outline
+          - type: tile
+            entity: sensor.indoor_co2
+            name: Indoor CO₂
+            icon: mdi:molecule-co2
+          - type: tile
+            entity: sensor.ventilation_speed
+            name: Ventilation speed
+            icon: mdi:fan
+          - type: tile
+            entity: sensor.air_v3_pm2_5_level
+            name: Outdoor index (GIOŚ)
+            icon: mdi:gauge
+          - type: tile
+            entity: sensor.air_v3_boundary_layer_height
+            name: Mixing layer
+            icon: mdi:arrow-collapse-down
+
+      - type: markdown
+        title: Airing advice
+        content: >-
+          {% set o = states('sensor.air_v3_pm2_5') | float(-1) %}
+          {% set i = states('sensor.indoor_pm2_5') | float(-1) %}
+          {% set co2 = states('sensor.indoor_co2') | float(0) %}
+          {% set blh = states('sensor.air_v3_boundary_layer_height') | float(1000) %}
+          {% set cams = states('sensor.air_v3_cams_pm2_5_max_12h') | float(0) %}
+          {% if is_state('binary_sensor.air_v3_smog_incoming', 'on') %}
+          🔴 **Smog on its way: close the windows.** Ventilation: the lowest speed is enough for now.
+          {% elif o > 55 %}
+          🟠 **Dirty outside ({{ o | round(0) | int }} µg/m³).** Keep the windows closed, ventilation low.
+          {% elif blh < 150 and cams > 1.5 * o and cams > 35 %}
+          🟡 **Evening inversion: smoke stays near the ground** (mixing layer {{ blh | int }} m).
+          It will get worse: air the house **now** if needed, then close the windows.
+          {% elif co2 >= 1000 and o >= 0 and o <= 25 %}
+          🟢 **Good time to air the house:** CO₂ {{ co2 | int }} ppm, outside clean ({{ o | round(0) | int }} µg/m³).
+          {% elif o >= 0 %}
+          🟢 **Outside clean ({{ o | round(0) | int }} µg/m³).** Ventilation as usual.
+          {% endif %}
+
+          {% if o > 5 and i >= 0 %}The house keeps out **{{ ((1 - i / o) * 100) | round(0) | int }} %** of the outdoor dust
+          (indoor {{ i | round(0) | int }} vs outdoor {{ o | round(0) | int }} µg/m³).{% endif %}
+
+      - type: history-graph
+        title: Outdoor vs indoor PM2.5, 24 h
+        hours_to_show: 24
+        entities:
+          - entity: sensor.air_v3_pm2_5
+            name: Outdoor (Air v3)
+          - entity: sensor.gios_station_pm2_5
+            name: Official GIOŚ station (Warsaw)
+          - entity: sensor.indoor_pm2_5
+            name: Indoor
+
+      - type: history-graph
+        title: Why it got worse in the evening
+        hours_to_show: 24
+        entities:
+          - entity: sensor.air_v3_boundary_layer_height
+            name: Mixing layer
+          - entity: sensor.air_v3_wind_speed
+            name: Wind
+          - entity: binary_sensor.air_v3_smog_incoming
+            name: Smog incoming
+
+      - type: history-graph
+        title: Ventilation and CO₂, 24 h
+        hours_to_show: 24
+        entities:
+          - entity: sensor.indoor_co2
+            name: Indoor CO₂
+          - entity: sensor.ventilation_speed
+            name: Ventilation speed

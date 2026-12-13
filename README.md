@@ -37,6 +37,22 @@ Air v3 was not built as a number to look at. It was built for a real house with 
 
 Ready-made: the [smog notification blueprint](#smog-notification-blueprint) and the [recipes](#recipes) below.
 
+### One real evening
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/hellopl/ha-air-v3/main/docs/screenshots/dashboard-now.png" width="45%" alt="Dashboard: outdoor and indoor PM2.5, CO₂, ventilation speed, airing advice and a 24-hour chart">
+  <img src="https://raw.githubusercontent.com/hellopl/ha-air-v3/main/docs/screenshots/dashboard-why.png" width="45%" alt="Smog incoming alerts, mixing layer, wind, indoor CO₂ and ventilation speed over 24 hours">
+</p>
+
+13 December 2026, a suburban house near Warsaw. In the afternoon the mixing layer fell from 1,200 m to 40 m and
+the wind dropped from 15 to 3 km/h: chimney smoke stayed near the ground and outdoor PM2.5 (blue) rose from 5 to
+50 µg/m³. The official GIOŚ station in Warsaw (yellow) followed later and lower. Indoors (red) stayed at about
+15 µg/m³: with the windows closed and filtered ventilation the house kept out 70 % of the dust (the noon peak
+indoors is cooking). *Smog incoming* fired twice (orange bar); after the second one PM2.5 at home kept rising
+for the next three hours. The advice card reads the inversion: air the house now if needed, then close the windows.
+
+The dashboard uses built-in cards only: [`examples/dashboard.yaml`](examples/dashboard.yaml).
+
 ## Install
 
 1. Add this repository as a custom repository, type *Integration*: `https://github.com/hellopl/ha-air-v3`
