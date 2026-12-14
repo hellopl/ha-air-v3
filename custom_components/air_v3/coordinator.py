@@ -39,7 +39,19 @@ from .const import (
     LOCKER_MAX_AGE_MIN,
     UPDATE_INTERVAL,
 )
-from .model import KIND_INPOST, KIND_SC, Estimate, Incoming, Params, Point, Wind, estimate, incoming
+from .model import (
+    KIND_INPOST,
+    KIND_SC,
+    Estimate,
+    Expected,
+    Incoming,
+    Params,
+    Point,
+    Wind,
+    estimate,
+    expected,
+    incoming,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -57,6 +69,7 @@ class AirData:
     pm25: Estimate
     pm10: Estimate
     incoming: Incoming
+    expected: Expected = field(default_factory=Expected)
     errors: dict[str, str] = field(default_factory=dict)
 
 
@@ -169,6 +182,7 @@ class AirV3Coordinator(DataUpdateCoordinator[AirData]):
                 wind,
                 weather.get("boundary_layer_height"),
             ),
+            expected=expected(cams.get("pm25"), cams.get("forecast") or [], weather.get("boundary_layer_height")),
             errors=errors,
         )
 

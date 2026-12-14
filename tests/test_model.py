@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 import pytest
 
 from custom_components.air_v3.geo import (
@@ -19,6 +21,7 @@ from custom_components.air_v3.model import (
     Wind,
     estimate,
     eta_range,
+    expected,
     gios_level,
     incoming,
 )
@@ -128,3 +131,29 @@ def test_gios_level():
     assert gios_level(None) is None
     assert gios_level(13) == "very_good" and gios_level(13.1) == "good"
     assert gios_level(60) == "sufficient" and gios_level(500) == "very_bad"
+
+
+def test_expected_evening_of_13_december():
+    # 13 Dec 2026 15:30 Warsaw: CAMS 7.3 now, 149 forecast for 20:00 UTC, mixing layer 435 m.
+    fc = [
+        ("2026-12-13T14:00", 7.3),
+        ("2026-12-13T17:00", 51.9),
+        ("2026-12-13T20:00", 148.9),
+        ("2026-12-13T21:00", None),
+    ]
+    e = expected(7.3, fc, 435.0)
+    assert e.on and e.peak == 148.9
+    assert e.peak_time == datetime(2026, 12, 13, 20, tzinfo=UTC)
+    # mixing layer still high (afternoon): not yet
+    assert not expected(7.3, fc, 660.0).on
+    # unknown mixing layer or current value: no alert
+    assert not expected(7.3, fc, None).on and not expected(None, fc, 300.0).on
+
+
+def test_expected_needs_a_big_rise():
+    fc = [("2026-12-13T14:00", 30.0), ("2026-12-13T20:00", 60.0)]
+    assert not expected(30.0, fc, 200.0).on  # only 2× the current value
+    assert not expected(5.0, [("2026-12-13T20:00", 40.0)], 200.0).on  # peak below 50
+    assert expected(0.0, [("2026-12-13T20:00", 55.0)], 200.0).on  # a zero now does not divide by zero
+    e = expected(5.0, [], 200.0)
+    assert not e.on and e.peak is None and e.peak_time is None

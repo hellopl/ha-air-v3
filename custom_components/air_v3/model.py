@@ -17,6 +17,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 import math
 
 from .geo import direction_name, sector_value
@@ -242,6 +243,63 @@ def incoming(
         res.station2 = hits[1].name
         res.pm25_2 = round(hits[1].value)
         res.on = hits[0].value > threshold
+    return res
+
+
+# "Smog expected": early warning from the CAMS forecast and the mixing layer, before any locker rises.
+EXPECTED_MIN_PEAK = 50.0
+EXPECTED_MIN_RATIO = 3.0
+EXPECTED_MAX_BLH = 500.0
+
+
+@dataclass
+class Expected:
+    """'Smog expected' check."""
+
+    on: bool = False
+    cams_now: float | None = None
+    peak: float | None = None
+    peak_time: datetime | None = None
+    boundary_layer_height: float | None = None
+
+
+def _utc(text: str) -> datetime | None:
+    try:
+        t = datetime.fromisoformat(text)
+    except (TypeError, ValueError):
+        return None
+    return t if t.tzinfo else t.replace(tzinfo=UTC)
+
+
+def expected(
+    cams_now: float | None,
+    forecast: Sequence[tuple[str, float | None]],
+    blh: float | None,
+    min_peak: float = EXPECTED_MIN_PEAK,
+    ratio: float = EXPECTED_MIN_RATIO,
+    max_blh: float = EXPECTED_MAX_BLH,
+) -> Expected:
+    """Smog is expected when the CAMS model forecasts PM2.5 ≥ min_peak within 12 h, at least ratio × the
+    current model value, and the mixing layer is already below max_blh (an evening inversion forming).
+
+    Uses no local data, so it works wherever CAMS and Open-Meteo do. 13 Dec 2026: it would have fired at
+    15:30, 2.5 h before the lockers raised 'smog incoming'; CAMS over-read the peak about 2.5×, so the
+    peak value is a hint of direction, not a number to show as is.
+    """
+    res = Expected(cams_now=cams_now, boundary_layer_height=blh)
+    points = [(t, float(v)) for t, v in forecast if isinstance(v, int | float)]
+    if not points:
+        return res
+    t, peak = max(points, key=lambda p: p[1])
+    res.peak = round(peak, 1)
+    res.peak_time = _utc(t)
+    res.on = (
+        cams_now is not None
+        and blh is not None
+        and peak >= min_peak
+        and peak >= ratio * max(cams_now, 1.0)
+        and blh < max_blh
+    )
     return res
 
 

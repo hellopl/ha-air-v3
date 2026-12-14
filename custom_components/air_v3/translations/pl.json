@@ -96,7 +96,8 @@
       "locker_pm25": { "name": "{code} PM2.5" }
     },
     "binary_sensor": {
-      "smog_incoming": { "name": "Nadciąga smog" }
+      "smog_incoming": { "name": "Nadciąga smog" },
+      "smog_expected": { "name": "Spodziewany smog" }
     }
   }
 }

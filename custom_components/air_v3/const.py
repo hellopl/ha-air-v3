@@ -40,3 +40,5 @@ LOCKER_MAX_AGE_MIN = 180
 KEEP_LAST_GOOD = timedelta(minutes=45)
 # "Smog incoming" stays on this long after the condition clears.
 INCOMING_HOLD = timedelta(minutes=30)
+# "Smog expected" stays on this long after the condition clears (the forecast moves hour by hour).
+EXPECTED_HOLD = timedelta(minutes=60)

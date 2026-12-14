@@ -79,6 +79,7 @@ Entity ids are fixed English names; display names follow your language (English,
 | `sensor.air_v3_pm10` | Same model for PM10 |
 | `sensor.air_v3_pm2_5_level` | Polish GIOŚ index for PM2.5: very good … very bad |
 | `binary_sensor.air_v3_smog_incoming` | Smog is coming: ≥ 2 lockers within ±45° upwind read ≥ 1.5× the background and the worst is > 50. Attributes `mode` (see below), `station`, `bearing`, `pm2_5`, `eta_min`, `eta_from_min`/`eta_to_min`, `pm2_5_home`, `wind_speed`, `boundary_layer_height`. Stays on 30 min |
+| `binary_sensor.air_v3_smog_expected` | Early warning, hours before the lockers rise: the CAMS model expects PM2.5 ≥ 50 within 12 h (at least 3× now) and the mixing layer is already below 500 m. Attributes `cams_now`, `peak`, `peak_time` (UTC), `hours_to_peak`, `boundary_layer_height`, `pm2_5_home`. Stays on 60 min. See below |
 | `sensor.air_v3_wind_speed`, `_wind_direction`, `_wind_gusts` (disabled by default) | Open-Meteo wind at home |
 | `sensor.air_v3_boundary_layer_height` | Mixing layer height; below ~300 m = inversion, smoke stays low |
 | `sensor.air_v3_cams_pm2_5`, `_cams_pm2_5_max_12h` | CAMS Europe model (~10 km grid) now and its 12-hour maximum; `forecast_12h` attribute |
@@ -106,6 +107,41 @@ The `mode` attribute of the smog sensor picks the wording:
 
 Optionally, 1–3 hours later it says *"It didn't reach us"* when PM2.5 at home did not rise by 30 % and 8 µg/m³.
 Quiet hours (23:00–07:00 by default) and extra actions (e.g. a speaker) are inputs.
+
+## Smog expected (early warning)
+
+`binary_sensor.air_v3_smog_expected` turns on when two things meet: the CAMS model forecasts a big rise
+(PM2.5 ≥ 50 within 12 hours and at least 3× the current model value), and the mixing layer is already below
+500 m: the evening inversion that keeps the smoke of heating and traffic near the ground is forming. It uses no
+local data, so it works wherever CAMS does, with or without parcel lockers.
+
+On 13 December 2026 it would have fired at 15:30, 2.5 h before "smog incoming" (18:05) and about 2 h before
+PM2.5 at home began to rise (6 → 57 µg/m³ by 01:30). Between 4 and 14 December CAMS forecast ≥ 50 twice;
+both evenings did get worse. CAMS over-read the peak about 2.5× (149 vs 57), so take its number as a direction:
+"the evening will be bad, air the house now", not as a value.
+
+```yaml
+automation:
+  - alias: "Air: smog expected tonight"
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.air_v3_smog_expected
+        to: "on"
+    conditions:
+      - condition: time
+        after: "07:00:00"
+        before: "22:00:00"
+      - condition: numeric_state
+        entity_id: sensor.air_v3_pm2_5
+        below: 50
+    actions:
+      - action: notify.mobile_app_your_phone  # your phone
+        data:
+          title: "Air getting worse in ~{{ state_attr('binary_sensor.air_v3_smog_expected', 'hours_to_peak') }} h"
+          message: >-
+            The mixing layer is down to {{ state_attr('binary_sensor.air_v3_smog_expected', 'boundary_layer_height') | int }} m
+            and the CAMS model expects smog. Air the house now.
+```
 
 ## Recipes
 
